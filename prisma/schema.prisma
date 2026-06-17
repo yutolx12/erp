@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum MaterialTxType {
+  IN
+  OUT
+  PRODUCTION_USAGE
+}
+
+enum ProductionStatus {
+  QUEUED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model Role {
+  id          String     @id @default(uuid())
+  name        String     @unique
+  description String?
+  users       UserRole[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  password      String
+  fullName      String
+  isActive      Boolean        @default(true)
+  roles         UserRole[]
+  refreshTokens RefreshToken[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  deletedAt     DateTime?
+  createdBy     String?
+  updatedBy     String?
+}
+
+model UserRole {
+  id     String @id @default(uuid())
+  user   User   @relation(fields: [userId], references: [id])
+  userId String
+  role   Role   @relation(fields: [roleId], references: [id])
+  roleId String
+}
+
+model Employee {
+  id         String    @id @default(uuid())
+  employeeId String    @unique
+  fullName   String
+  email      String?   @unique
+  phone      String?
+  position   String?
+  department String?
+  joinDate   DateTime?
+  status     String    @default("ACTIVE")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+  createdBy  String?
+  updatedBy  String?
+}
+
+model RawMaterial {
+  id           String                @id @default(uuid())
+  code         String                @unique
+  name         String
+  category     String?
+  unit         String
+  currentStock Float                 @default(0)
+  minimumStock Float                 @default(0)
+  price        Decimal               @default("0.00") @db.Decimal(12, 2)
+  status       String                @default("ACTIVE")
+  transactions MaterialTransaction[]
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  deletedAt    DateTime?
+  createdBy    String?
+  updatedBy    String?
+}
+
+model MaterialTransaction {
+  id         String         @id @default(uuid())
+  material   RawMaterial    @relation(fields: [materialId], references: [id])
+  materialId String
+  type       MaterialTxType
+  quantity   Float
+  reference  String?
+  notes      String?
+  createdAt  DateTime       @default(now())
+  createdBy  String?
+}
+
+model Product {
+  id               String                 @id @default(uuid())
+  code             String                 @unique
+  name             String
+  category         String?
+  unit             String
+  stock            Float                  @default(0)
+  price            Decimal                @default("0.00") @db.Decimal(12, 2)
+  status           String                 @default("ACTIVE")
+  stockMovements   ProductStockMovement[]
+  productionOrders ProductionOrder[]
+  shipments        Shipment[]
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  deletedAt        DateTime?
+  createdBy        String?
+  updatedBy        String?
+}
+
+model ProductStockMovement {
+  id        String   @id @default(uuid())
+  product   Product  @relation(fields: [productId], references: [id])
+  productId String
+  type      String
+  quantity  Float
+  reference String?
+  notes     String?
+  createdAt DateTime @default(now())
+  createdBy String?
+}
+
+model ProductionOrder {
+  id             String             @id @default(uuid())
+  orderNumber    String             @unique
+  productId      String
+  product        Product            @relation(fields: [productId], references: [id])
+  quantityTarget Float
+  startDate      DateTime?
+  dueDate        DateTime?
+  assignedStaff  String?
+  status         ProductionStatus   @default(QUEUED)
+  results        ProductionResult[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  deletedAt      DateTime?
+  createdBy      String?
+  updatedBy      String?
+}
+
+model ProductionResult {
+  id                String          @id @default(uuid())
+  productionOrder   ProductionOrder @relation(fields: [productionOrderId], references: [id])
+  productionOrderId String
+  actualQuantity    Float
+  defectQuantity    Float
+  notes             String?
+  createdAt         DateTime        @default(now())
+  createdBy         String?
+}
+
+model Shipment {
+  id             String   @id @default(uuid())
+  shipmentNumber String   @unique
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id])
+  quantity       Float
+  destination    String?
+  date           DateTime @default(now())
+  createdAt      DateTime @default(now())
+  createdBy      String?
+}
+
+model Report {
+  id        String   @id @default(uuid())
+  name      String
+  type      String
+  payload   Json
+  createdAt DateTime @default(now())
+  createdBy String?
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  entity    String
+  entityId  String?
+  action    String
+  payload   Json?
+  userId    String?
+  createdAt DateTime @default(now())
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}

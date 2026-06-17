@@ -1,3 +1,20 @@
+# ERP Manufacturing Management System
+
+This repository contains a production-ready scaffold for an ERP Manufacturing Management System built with Next.js (App Router), TypeScript, Prisma (MySQL), and a layered architecture.
+
+Quick start (with Docker):
+
+```bash
+cp .env.example .env
+docker-compose up -d --build
+# then run migrations and seed (locally or in container)
+# npx prisma migrate dev --name init
+# node prisma/seed.ts
+```
+
+Notes:
+- Use Bun if desired; Node-based Dockerfile is provided for compatibility.
+- See `prisma/schema.prisma` for the full data model.
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
